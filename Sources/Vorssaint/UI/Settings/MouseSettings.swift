@@ -48,6 +48,8 @@ struct MouseSettings: View {
     @AppStorage(DefaultsKey.middleClickTapFingers) private var middleClickTapFingers = 0
     @AppStorage(DefaultsKey.middleClickAutoscrollEnabled) private var middleClickAutoscrollEnabled = false
     @AppStorage(DefaultsKey.middleClickAutoscrollClickStarts) private var middleClickAutoscrollClickStarts = false
+    @AppStorage(DefaultsKey.middleClickAutoscrollSpeed) private var middleClickAutoscrollSpeed =
+        MiddleClickAutoscrollSupport.defaultSpeedPercent
     @AppStorage(DefaultsKey.mouseClickDebounceEnabled) private var mouseClickDebounceEnabled = false
     @AppStorage(DefaultsKey.mouseClickDebounceWindowMs) private var mouseClickDebounceWindow =
         Defaults.defaultMouseClickDebounceWindowMs
@@ -625,6 +627,13 @@ struct MouseSettings: View {
                         .fixedSize(horizontal: false, vertical: true)
                         .padding(.leading, settingsRowTextInset)
                 }
+                sliderRow(l10n.s.scrollSpeedMultiplierLabel,
+                          value: middleClickAutoscrollSpeedBinding,
+                          range: Double(MiddleClickAutoscrollSupport.speedPercentRange.lowerBound)
+                              ... Double(MiddleClickAutoscrollSupport.speedPercentRange.upperBound),
+                          step: 25,
+                          readout: "\(MiddleClickAutoscrollSupport.sanitizedSpeedPercent(middleClickAutoscrollSpeed))%")
+                    .padding(.leading, settingsRowTextInset)
                 VStack(alignment: .leading, spacing: 4) {
                     Toggle(strings.clickStarts, isOn: $middleClickAutoscrollClickStarts)
                     Text(strings.clickStartsCaption)
@@ -735,6 +744,13 @@ struct MouseSettings: View {
         Binding(
             get: { Double(ScrollWheelSupport.sanitizedSpeedMultiplier(scrollSpeedMultiplier)) },
             set: { scrollSpeedMultiplier = Int($0) }
+        )
+    }
+
+    private var middleClickAutoscrollSpeedBinding: Binding<Double> {
+        Binding(
+            get: { Double(MiddleClickAutoscrollSupport.sanitizedSpeedPercent(middleClickAutoscrollSpeed)) },
+            set: { middleClickAutoscrollSpeed = Int($0) }
         )
     }
 

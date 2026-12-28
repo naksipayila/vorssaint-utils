@@ -95,6 +95,15 @@ enum MiddleClickAutoscrollSupport {
     static let deadZone: CGFloat = 10
     static let maximumSpeed: Double = 6000
 
+    /// The user's speed, in percent of the built-in curve.
+    static let speedPercentRange: ClosedRange<Int> = 25...300
+    static let defaultSpeedPercent = 100
+
+    static func sanitizedSpeedPercent(_ value: Int) -> Int {
+        guard value != 0 else { return defaultSpeedPercent }
+        return min(max(value, speedPercentRange.lowerBound), speedPercentRange.upperBound)
+    }
+
     static func isInDeadZone(_ offset: CGVector) -> Bool {
         abs(offset.dx) <= deadZone && abs(offset.dy) <= deadZone
     }
@@ -111,9 +120,31 @@ enum MiddleClickAutoscrollSupport {
     /// Wheel distance for one frame. The pointer's offset is in the window
     /// server's coordinates, y downward, and a wheel delta that reveals what
     /// lies below or to the right is negative.
-    static func wheelDistance(offset: CGVector, elapsed: TimeInterval) -> (vertical: Double, horizontal: Double) {
-        let elapsed = min(max(elapsed, 0), SmoothScrollSupport.maximumFrameInterval)
-        return (-speed(offset.dy) * elapsed, -speed(offset.dx) * elapsed)
+    static func wheelDistance(offset: CGVector, elapsed: TimeInterval,
+                              speedPercent: Int = defaultSpeedPercent) -> (vertical: Double, horizontal: Double) {
+        let scale = min(max(elapsed, 0), SmoothScrollSupport.maximumFrameInterval)
+            * Double(sanitizedSpeedPercent(speedPercent)) / 100
+        return (-speed(offset.dy) * scale, -speed(offset.dx) * scale)
+    }
+
+    /// The ways the content is moving right now, for the anchor's arrows.
+    struct Directions: OptionSet, Equatable {
+        let rawValue: Int
+        static let up = Directions(rawValue: 1 << 0)
+        static let down = Directions(rawValue: 1 << 1)
+        static let left = Directions(rawValue: 1 << 2)
+        static let right = Directions(rawValue: 1 << 3)
+    }
+
+    /// Empty inside the dead zone, and two arrows on a diagonal: exactly the
+    /// axes `speed` moves.
+    static func directions(_ offset: CGVector) -> Directions {
+        var directions: Directions = []
+        if offset.dy < -deadZone { directions.insert(.up) }
+        if offset.dy > deadZone { directions.insert(.down) }
+        if offset.dx < -deadZone { directions.insert(.left) }
+        if offset.dx > deadZone { directions.insert(.right) }
+        return directions
     }
 
     // MARK: - Presses

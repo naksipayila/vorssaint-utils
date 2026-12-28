@@ -60,6 +60,8 @@ final class MiddleClickAutoscrollService {
     private var inputTap: EventTap?
     private var displayLink: CADisplayLink?
     private var lastFrameTimestamp: TimeInterval?
+    /// Read once when scrolling starts; Settings cannot change it meanwhile.
+    private var speedPercent = Support.defaultSpeedPercent
     private var carry: (vertical: Double, horizontal: Double) = (0, 0)
     private var observers: [(center: NotificationCenter, token: NSObjectProtocol)] = []
     private var nextFocusCheck: TimeInterval = 0
@@ -443,6 +445,8 @@ final class MiddleClickAutoscrollService {
             cancel()
             return
         }
+        speedPercent = Support.sanitizedSpeedPercent(
+            UserDefaults.standard.integer(forKey: DefaultsKey.middleClickAutoscrollSpeed))
         panel.show(at: inspection.anchor)
         installObservers()
         carry = (0, 0)
@@ -484,7 +488,8 @@ final class MiddleClickAutoscrollService {
         lastFrameTimestamp = sender.timestamp
         guard let pointer = session.isHeld ? inspection.pointer : CGEvent(source: nil)?.location else { return }
         let offset = Self.offset(of: pointer, from: inspection.anchor)
-        let distance = Support.wheelDistance(offset: offset, elapsed: elapsed)
+        panel.point(Support.directions(offset))
+        let distance = Support.wheelDistance(offset: offset, elapsed: elapsed, speedPercent: speedPercent)
         let vertical = SmoothScrollSupport.wholePixels(
             distance.vertical, carry: SmoothScrollSupport.carry(carry.vertical, continuing: distance.vertical))
         let horizontal = SmoothScrollSupport.wholePixels(

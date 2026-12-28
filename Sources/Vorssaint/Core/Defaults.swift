@@ -101,6 +101,7 @@ enum DefaultsKey {
     static let mouseButtonExceptions = "mouseButtonExceptions"
     static let middleClickExceptions = "middleClickExceptions"
     static let middleClickAutoscrollClickStarts = "middleClickAutoscrollClickStarts" // a click scrolls too, not only a held button
+    static let middleClickAutoscrollSpeed = "middleClickAutoscrollSpeed" // percent of the built-in speed
     static let middleClickAutoscrollExceptions = "middleClickAutoscrollExceptions"
     static let superKeyExceptions = "superKeyExceptions"
     static let switcherEnabled = "switcherEnabled"
@@ -1358,6 +1359,7 @@ enum Defaults {
         DefaultsKey.mouseButtonExceptions: [String](),
         DefaultsKey.middleClickExceptions: [String](),
         DefaultsKey.middleClickAutoscrollClickStarts: false,
+        DefaultsKey.middleClickAutoscrollSpeed: MiddleClickAutoscrollSupport.defaultSpeedPercent,
         DefaultsKey.middleClickAutoscrollExceptions: [String](),
         DefaultsKey.superKeyExceptions: [String](),
         DefaultsKey.switcherEnabled: true,

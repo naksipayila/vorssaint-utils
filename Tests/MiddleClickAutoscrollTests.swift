@@ -35,7 +35,8 @@ enum MiddleClickAutoscrollTests {
                      "autoscroll ships off and starts only with a held button, with its panel switch visible once installed")
         suite.expect(SettingsBackupSupport.exportKeys().isSuperset(of: [
             DefaultsKey.middleClickAutoscrollEnabled, DefaultsKey.middleClickAutoscrollExceptions,
-            DefaultsKey.middleClickAutoscrollClickStarts, DefaultsKey.panelControlMiddleClickAutoscroll,
+            DefaultsKey.middleClickAutoscrollClickStarts, DefaultsKey.middleClickAutoscrollSpeed,
+            DefaultsKey.panelControlMiddleClickAutoscroll,
         ]), "backup and restore include every autoscroll setting")
         suite.expect(MouseExceptionScope.middleClickAutoscroll.feature == feature
                 && MouseExceptionScope.middleClickAutoscroll.defaultsKey
@@ -128,6 +129,31 @@ enum MiddleClickAutoscrollTests {
         let stalled = Support.wheelDistance(offset: CGVector(dx: 0, dy: 100), elapsed: 5)
         suite.expectClose(stalled.vertical, -Support.speed(100) * SmoothScrollSupport.maximumFrameInterval,
                           "a stalled frame does not jump by the time it missed")
+
+        suite.expect(Defaults.registeredDefaults[DefaultsKey.middleClickAutoscrollSpeed] as? Int == 100
+                        && Support.sanitizedSpeedPercent(0) == 100
+                        && Support.sanitizedSpeedPercent(-5) == 25
+                        && Support.sanitizedSpeedPercent(150) == 150
+                        && Support.sanitizedSpeedPercent(9000) == 300,
+                     "a missing speed is the built-in one and a stored one stays in range")
+        let offset = CGVector(dx: -60, dy: 100)
+        let normal = Support.wheelDistance(offset: offset, elapsed: 0.01)
+        let double = Support.wheelDistance(offset: offset, elapsed: 0.01, speedPercent: 200)
+        suite.expectClose(double.vertical, normal.vertical * 2, "the speed setting scales vertical scrolling")
+        suite.expectClose(double.horizontal, normal.horizontal * 2, "the speed setting scales horizontal scrolling")
+        suite.expect(Support.wheelDistance(offset: CGVector(dx: 0, dy: Support.deadZone), elapsed: 0.01,
+                                           speedPercent: 300).vertical == 0,
+                     "a higher speed does not shrink the dead zone")
+
+        suite.expect(Support.directions(.zero).isEmpty
+                        && Support.directions(CGVector(dx: Support.deadZone, dy: -Support.deadZone)).isEmpty,
+                     "no arrow lights inside the dead zone")
+        suite.expect(Support.directions(CGVector(dx: 0, dy: -50)) == .up
+                        && Support.directions(CGVector(dx: 0, dy: 50)) == .down
+                        && Support.directions(CGVector(dx: -50, dy: 0)) == .left
+                        && Support.directions(CGVector(dx: 50, dy: 5)) == .right
+                        && Support.directions(CGVector(dx: 50, dy: 50)) == [.down, .right],
+                     "the arrows follow the pointer on each axis that scrolls")
     }
 
     private static func clicks(_ suite: TestSuite) {
