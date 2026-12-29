@@ -91,6 +91,26 @@ enum MiddleClickAutoscrollTests {
                      "a scroll area with no scroll bar has nothing to scroll")
         suite.expect(surface() == .unknown, "an app that answers nothing keeps its press")
 
+        // The path Discord answers with, whose page has no role of its own.
+        let window = CGRect(x: -1080, y: -183, width: 1080, height: 1890)
+        func embedded(_ roles: String..., page: CGRect? = window, embedsChromium: Bool = true) -> Support.Surface {
+            Support.surface(path: (roles + ["AXUnknown", "AXGroup", "AXWindow", "AXApplication"]).map { role in
+                Support.Element(role: role, isEmbeddedPage: Support.isEmbeddedPage(
+                    role: role, frame: page, windowFrame: window, embedsChromium: embedsChromium))
+            })
+        }
+        suite.expect(embedded("AXStaticText", "AXGroup", "AXList", "AXGroup") == .content,
+                     "messages in an app that embeds Chromium scroll")
+        suite.expect(embedded("AXLink", "AXGroup", "AXList", "AXGroup") == .control
+                        && embedded("AXImage", "AXButton", "AXGroup", "AXList") == .control,
+                     "a link or a button there scrolls for a drag and keeps its click")
+        suite.expect(embedded() == .unknown, "a page there with nothing inside it yet is asked again")
+        suite.expect(embedded("AXStaticText", "AXList", embedsChromium: false) == .unknown,
+                     "an element with no role elsewhere does not scroll")
+        suite.expect(embedded("AXStaticText", page: window.insetBy(dx: 100, dy: 100)) == .unknown
+                        && embedded("AXStaticText", page: nil) == .unknown,
+                     "an element with no role that does not fill its window is not the page")
+
         func verdict(_ samples: Support.Surface..., clickStarts: Bool) -> Support.Surface? {
             Support.verdict(samples, clickStarts: clickStarts)
         }

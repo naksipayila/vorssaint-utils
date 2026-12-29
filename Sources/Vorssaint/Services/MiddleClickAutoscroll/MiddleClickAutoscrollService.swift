@@ -318,7 +318,8 @@ final class MiddleClickAutoscrollService {
             path.append(Support.Element(
                 role: role,
                 subrole: attribute(kAXSubroleAttribute, of: element) as? String,
-                hasScrollBar: role == kAXScrollAreaRole && hasScrollBar(element)))
+                hasScrollBar: role == kAXScrollAreaRole && hasScrollBar(element),
+                isEmbeddedPage: role == kAXUnknownRole && isEmbeddedPage(element, processID: processID)))
             // Everything past the area that scrolls is outside the press.
             guard Support.surface(path: path) == .unknown else { break }
             hit = elementAttribute(kAXParentAttribute, of: element)
@@ -331,6 +332,27 @@ final class MiddleClickAutoscrollService {
             guard let bar = elementAttribute(name, of: area) else { return false }
             return attribute(kAXEnabledAttribute, of: bar) as? Bool != false
         }
+    }
+
+    private static func isEmbeddedPage(_ element: AXUIElement, processID: pid_t) -> Bool {
+        // First, so no other app is asked anything more.
+        guard embedsChromium(processID),
+              let window = elementAttribute(kAXWindowAttribute, of: element) else { return false }
+        AXUIElementSetMessagingTimeout(window, 0.1)
+        return Support.isEmbeddedPage(role: kAXUnknownRole, frame: frame(of: element), windowFrame: frame(of: window),
+                                      embedsChromium: true)
+    }
+
+    private static func embedsChromium(_ processID: pid_t) -> Bool {
+        guard let bundle = NSRunningApplication(processIdentifier: processID)?.bundleURL else { return false }
+        return FileManager.default.fileExists(
+            atPath: bundle.appendingPathComponent(Support.embeddedChromiumPath).path)
+    }
+
+    private static func frame(of element: AXUIElement) -> CGRect? {
+        guard let value = attribute("AXFrame", of: element), CFGetTypeID(value) == AXValueGetTypeID() else { return nil }
+        var frame = CGRect.zero
+        return AXValueGetValue(value as! AXValue, .cgRect, &frame) ? frame : nil
     }
 
     private static func attribute(_ name: String, of element: AXUIElement) -> CFTypeRef? {

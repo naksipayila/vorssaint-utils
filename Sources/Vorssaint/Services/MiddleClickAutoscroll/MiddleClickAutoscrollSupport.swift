@@ -31,6 +31,20 @@ enum MiddleClickAutoscrollSupport {
         let role: String
         var subrole: String?
         var hasScrollBar = false
+        var isEmbeddedPage = false
+    }
+
+    /// Where an app that embeds Chromium keeps the framework.
+    static let embeddedChromiumPath = "Contents/Frameworks/Chromium Embedded Framework.framework"
+
+    /// Whether an element holds the page of an app that embeds Chromium and
+    /// gives it no role of its own, as Discord does. Only the one that fills
+    /// its window does: another inside the page may sit in a link.
+    static func isEmbeddedPage(role: String, frame: CGRect?, windowFrame: CGRect?,
+                               embedsChromium: Bool) -> Bool {
+        guard embedsChromium, role == "AXUnknown",
+              let frame, let windowFrame, !windowFrame.isEmpty else { return false }
+        return frame.insetBy(dx: -1, dy: -1).contains(windowFrame)
     }
 
     enum Surface: Equatable {
@@ -54,10 +68,14 @@ enum MiddleClickAutoscrollSupport {
     /// a list inside a tab group is plain content. A scroll area without
     /// scroll bars has nothing to scroll, and is also what a browser answers
     /// with before it has built its page for Accessibility.
+    /// An embedded page that answers with nothing inside it may not be built
+    /// yet either, and could be hiding a link.
     static func surface(path: [Element]) -> Surface {
+        if path.first?.isEmbeddedPage == true { return .unknown }
         var isControl = false
         for element in path {
-            if element.role == "AXWebArea" || (element.role == "AXScrollArea" && element.hasScrollBar) {
+            if element.role == "AXWebArea" || element.isEmbeddedPage
+                || (element.role == "AXScrollArea" && element.hasScrollBar) {
                 return isControl ? .control : .content
             }
             if controlRoles.contains(element.role) || element.subrole.map(controlSubroles.contains) == true {
